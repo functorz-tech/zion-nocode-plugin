@@ -48,17 +48,17 @@ select its `typeIdentifier`.
 
 ## How to drive it (CLI only)
 
-All commands are `npx -y zion-mcp@2.8.8 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
+All commands are `npx -y zion-mcp@2.8.9 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
 between calls. **Edits do NOT go live until `project sync-backend`.**
 
 ```bash
-npx -y zion-mcp@2.8.8 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.8 login
+npx -y zion-mcp@2.8.9 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.9 login
 # create a NEW project (auto-pins it and its client; BACKEND_ONLY only if the front end is hosted elsewhere):
 # clients: WEB | WECHAT_MINI_PROGRAM | MOBILE | BACKEND_ONLY
-npx -y zion-mcp@2.8.8 project create --projectName "My App" --appType WEB
-# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.8 projects search):
-npx -y zion-mcp@2.8.8 project set-current --projectExId <exId>
-npx -y zion-mcp@2.8.8 schema load                               # warm the schema session
+npx -y zion-mcp@2.8.9 project create --projectName "My App" --appType WEB
+# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.9 projects search):
+npx -y zion-mcp@2.8.9 project set-current --projectExId <exId>
+npx -y zion-mcp@2.8.9 schema load                               # warm the schema session
 ```
 
 `project set-current` also makes the project's only client the current one, which is what pages and
@@ -69,7 +69,7 @@ APIs, permissions, secrets).
 Operations run through one verb:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
+npx -y zion-mcp@2.8.9 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
 ```
 Each call is applied immediately — any resulting CRDT patch is uploaded. Batch several calls in one array; use `schema undo` to revert the last change.
 A batch is all-or-nothing: when any call in the array fails, the whole batch's changes are discarded even though the other calls returned success — only the failing call's error is reported, so after a batch error re-read (`GET_*`) before assuming anything persisted.
@@ -88,6 +88,11 @@ A batch is all-or-nothing: when any call in the array fails, the whole batch's c
 | Update input args | `UPDATE_ZAI_CONFIG_INPUT_ARGS` | `configId`, `items` |
 | Delete input args | `DELETE_ZAI_CONFIG_INPUT_ARGS` | `argKeys`, `configId` |
 | Duplicate an agent with its output types | `DUPLICATE_ZAI_CONFIG` | `sourceZAiConfigId` |
+| Read agent groups | `GET_ZAI_CONFIG_GROUPS` | — |
+| Create agent groups | `ADD_ZAI_CONFIG_GROUPS` | `groups` |
+| Rename agent groups | `UPDATE_ZAI_CONFIG_GROUPS` | `groups` |
+| Delete agent groups | `DELETE_ZAI_CONFIG_GROUPS` | `groupIds` |
+| File agents into a group | `MOVE_ZAI_CONFIGS_TO_GROUP` | `items` |
 | Set output config | `UPDATE_ZAI_CONFIG_OUTPUT` | `configId` |
 
 `ADD_ZAI_CONFIGS` seeds each agent with empty system + user prompt components and a plain-text
@@ -99,7 +104,7 @@ Run AI node (`actionflow.md`) that references the config by id.
 **Choosing a model (no editor needed):** set it with `UPDATE_ZAI_CONFIG`'s `customModelIdentifier` ({id, namespace}). Discover valid ids + features (vision / file support) from the backend descriptor:
 
 ```bash
-npx -y zion-mcp@2.8.8 platform graphql --query '{ supportedCustomModelDescriptor { chatModelDescriptors } }'
+npx -y zion-mcp@2.8.9 platform graphql --query '{ supportedCustomModelDescriptor { chatModelDescriptors } }'
 ```
 Copy an `id` (with its `namespace`) back verbatim — never fabricate one — then verify with `GET_ZAI_CONFIG_DETAIL`.
 
@@ -109,10 +114,11 @@ Shapes and field docs below are generated from ztype's `tool-schemas.json` (the 
 
 ### `ADD_ZAI_CONFIGS`
 
-Create one or more AI agents. Each is seeded with default empty system + user prompts, no input args, and plain-text output; edit prompt text afterwards with the bindings plugin at the schema paths from GET_ZAI_CONFIG_DETAIL.
-- `items` *(required)*: `array<{customModelIdentifier: {id: string, namespace?: string}, name?: string}>` — AI agents to create. Each is seeded with the default system + user prompt components (empty text bindings, edit them via the CREATE_*_BINDING tools at the schema paths from GET_ZAI_CONFIG_DETAIL), an empty input-arg set and a plain-text output config. Adding the first agent also provisions the AI conversation tables/relations/permissions if absent.
+Create one or more AI agents. Each is seeded with default empty system + user prompts, no input args, and plain-text output; edit prompt text afterwards with the bindings plugin at the schema paths from GET_ZAI_CONFIG_DETAIL. Leave `groupId` unset unless the agent belongs in a specific group — naming one also edits the group configuration, so GET_ZAI_CONFIG_GROUPS has to be read first.
+- `items` *(required)*: `array<{customModelIdentifier: {id: string, namespace?: string}, groupId?: string, name?: string}>` — AI agents to create. Each is seeded with the default system + user prompt components (empty text bindings, edit them via the CREATE_*_BINDING tools at the schema paths from GET_ZAI_CONFIG_DETAIL), an empty input-arg set and a plain-text output config. Adding the first agent also provisions the AI conversation tables/relations/permissions if absent.
   - `items[].customModelIdentifier` — Required model for this agent: the full model identifier ({ id, namespace }) returned by GET_ZAI_MODEL_OPTIONS. Pass a selectable option verbatim; never hand-build it.
-  - `items[].name` — Display name of the new AI agent; defaults to 'Agent<n>' when omitted.
+  - `items[].groupId` — Target group id, as the AI-agent group listing reports it; omit to leave the agent ungrouped.
+  - `items[].name` — Display name of the new AI agent, at most 40 characters; defaults to 'Agent<n>' when omitted.
 
 ### `UPDATE_ZAI_CONFIG`
 
@@ -123,7 +129,7 @@ Update an agent's scalar config: name, description, temperature, maxRound, or mo
 - `ignoreNullValuesFromContext`: `boolean` — Whether null values from the selected context are ignored.
 - `imageInputQuality`: `enum(LOW|HIGH)` — Image input quality: LOW or HIGH.
 - `maxRound`: `integer` — Maximum number of agent rounds.
-- `name`: `string` — New display name.
+- `name`: `string` — New display name, at most 40 characters.
 - `temperature`: `number` — Sampling temperature.
 
 ### `ADD_ZAI_CONFIG_INPUT_ARGS`
@@ -132,7 +138,7 @@ Add typed input arguments. Copy each base typeIdentifier from GET_ZAI_CONFIG_SEL
 - `configId` *(required)*: `string`
 - `items` *(required)*: `array<{arrayLevel?: integer, displayName: string, type?: string}>`
   - `items[].arrayLevel` — How many list levels wrap the picked type: 0 = the type itself (default), 1 = a list of it, 2 = a list of lists. The query enumerates base types only, since the nesting has no end, so a list is asked for here and never by bracketing the identifier. The optional wrapper of the identifier passed alongside becomes the list's own: pick `null|t` for a list that may be absent, the concrete `t` for one that may not.
-  - `items[].displayName` — Human-readable name of the input argument.
+  - `items[].displayName` — Human-readable name of the input argument; must differ from every other input argument of the agent.
   - `items[].type` — The argument's type. Copy a `typeIdentifier` returned by GET_ZAI_CONFIG_SELECTABLE_TYPES verbatim — never hand-build the string. A `typeIdentifier` echoed by a create or copy call counts as copied, not assembled. Defaults to an optional string when omitted.
 
 ### `UPDATE_ZAI_CONFIG_OUTPUT`
@@ -144,11 +150,11 @@ Configure the agent's output: plain streamed text (isStructured=false) or a stru
 - `isStructured`: `boolean` — Whether the agent emits a structured (typed) output (true) or plain text (false). Switching to structured seeds `outputType` to string when none is given; switching to plain text drops the output type.
 - `maxTokenSize`: `integer` — Max output token size.
 - `outputDescriptionConfig`: `{description?: string, fieldDescriptionByType?: map<string, object>}` — Field-description config for the output: a `description` plus `fieldDescriptionByType` (per-type field descriptions). Replaces the whole description config when provided.
-- `outputType`: `string` — The structured output's type (refactored type system). Copy a `typeIdentifier` returned by GET_ZAI_CONFIG_SELECTABLE_TYPES verbatim — never hand-build the string. A `typeIdentifier` echoed by a create or copy call counts as copied, not assembled. Only meaningful when the output is structured.
+- `outputType`: `string` — The structured output's type. Copy a `typeIdentifier` returned by GET_ZAI_CONFIG_SELECTABLE_TYPES verbatim — never hand-build the string. A `typeIdentifier` echoed by a create or copy call counts as copied, not assembled. Only meaningful when the output is structured.
 
 Then ship:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema validate && npx -y zion-mcp@2.8.8 project sync-backend
+npx -y zion-mcp@2.8.9 schema validate && npx -y zion-mcp@2.8.9 project sync-backend
 ```
 `project sync-backend` aborts with `SAVE_SCHEMA_WITHOUT_PATCHES` when nothing is pending — make at least one change before shipping.

@@ -52,17 +52,17 @@ To give a list slot a literal list, bind the Custom > Array option at its schema
 
 ## How to drive it (CLI only)
 
-All commands are `npx -y zion-mcp@2.8.8 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
+All commands are `npx -y zion-mcp@2.8.9 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
 between calls. **Edits do NOT go live until `project sync-backend`.**
 
 ```bash
-npx -y zion-mcp@2.8.8 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.8 login
+npx -y zion-mcp@2.8.9 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.9 login
 # create a NEW project (auto-pins it and its client; BACKEND_ONLY only if the front end is hosted elsewhere):
 # clients: WEB | WECHAT_MINI_PROGRAM | MOBILE | BACKEND_ONLY
-npx -y zion-mcp@2.8.8 project create --projectName "My App" --appType WEB
-# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.8 projects search):
-npx -y zion-mcp@2.8.8 project set-current --projectExId <exId>
-npx -y zion-mcp@2.8.8 schema load                               # warm the schema session
+npx -y zion-mcp@2.8.9 project create --projectName "My App" --appType WEB
+# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.9 projects search):
+npx -y zion-mcp@2.8.9 project set-current --projectExId <exId>
+npx -y zion-mcp@2.8.9 schema load                               # warm the schema session
 ```
 
 `project set-current` also makes the project's only client the current one, which is what pages and
@@ -73,7 +73,7 @@ APIs, permissions, secrets).
 Operations run through one verb:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
+npx -y zion-mcp@2.8.9 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
 ```
 Each call is applied immediately — any resulting CRDT patch is uploaded. Batch several calls in one array; use `schema undo` to revert the last change.
 A batch is all-or-nothing: when any call in the array fails, the whole batch's changes are discarded even though the other calls returned success — only the failing call's error is reported, so after a batch error re-read (`GET_*`) before assuming anything persisted.
@@ -210,15 +210,15 @@ Shapes and field docs below are generated from ztype's `tool-schemas.json` (the 
 ### `CREATE_FORMULA_BINDING`
 
 Create a formula binding at a schema path that computes a value with an operator (from GET_FORMULA_OPERATORS, copied verbatim — e.g. '-' not SUBTRACT); operation is REPLACE (set the value) or CONCAT (append). Some operators need a scalar config (e.g. distance unit, rounding mode) — discover its shape with GET_FORMULA_CONFIG_OPTIONS and pass it, or set it later with SET_FORMULA_CONFIG. enumEntries always needs config {kind: ENUM_ENTRIES, enumId} naming the enum whose options it lists; without it the call fails and lists the project's enums. The result returns formulaSchemaPath and operandSchemaPaths — fill each operand afterwards with a const/option binding tool at its returned path, copied verbatim; never derive an operand path yourself. A timezone operand (e.g. on FORMAT_DATE_TIME) is optional: leave it unbound to use the project's default zone, and bind it only when the user asks for a specific zone or the viewer's own.
-- `config`: `object · kind: enum(GEO_DISTANCE|GEO_POINT_GET_VALUE|DECIMAL|NUMBER_FORMATTING|DURATION_FORMATTING|DURATION|TIME_GET_PART|TIME_OPERATION|GET_CURRENT_TIME|TIMESTAMP_GET_DATE_OR_TIME|… 13 total) · per-kind: {language: enum(EN|ZH)} | {clearTrailingZeros: boolean, roundingMode: enum(HALF_EVEN|HALF_UP|HALF_DOWN|UP|DOWN|CEILING|FLOOR)} | {dateTimeUnit: enum(year|month|day|hour|minute|second|millisecond|weekday|week)} | {timeUnit: enum(day|hour|minute|second|millisecond)} | {enumId?: string} | {unit: enum(METER|KILOMETER|MILE)} | {getValueType: enum(latitude|longitude)} | {timeType: enum(DATE|TIME|TIMESTAMP)} | {decimalPlaces?: integer, format: enum(THOUSANDS_SEPARATOR|PERCENT)} | {hideSuffix?: boolean, language: enum(EN|ZH)} | {direction: enum(later|before)} | {extract: enum(DATE|TIME)}` — Optional non-databinding scalar config for the created formula (e.g. distance unit, rounding mode, time unit). The config kind must match the chosen operator, otherwise the call fails. Use GET_FORMULA_CONFIG_OPTIONS on an existing formula to discover the exact shape and the allowed values.
+- `config`: `object · kind: DATE_TIME_FORMATTING → {language: enum(EN|ZH)} | DECIMAL → {clearTrailingZeros: boolean, roundingMode: enum(HALF_EVEN|HALF_UP|HALF_DOWN|UP|DOWN|CEILING|FLOOR)} | DURATION → {dateTimeUnit: enum(year|month|day|hour|minute|second|millisecond|weekday|week)} | DURATION_FORMATTING → {timeUnit: enum(day|hour|minute|second|millisecond)} | ENUM_ENTRIES → {enumId?: string} | GEO_DISTANCE → {unit: enum(METER|KILOMETER|MILE)} | GEO_POINT_GET_VALUE → {getValueType: enum(latitude|longitude)} | GET_CURRENT_TIME → {timeType: enum(DATE|TIME|TIMESTAMP)} | NUMBER_FORMATTING → {decimalPlaces?: integer, format: enum(THOUSANDS_SEPARATOR|PERCENT)} | RELATIVE_TIME → {hideSuffix?: boolean, language: enum(EN|ZH)} | TIME_GET_PART → {dateTimeUnit: enum(year|month|day|hour|minute|second|millisecond|weekday|week)} | TIME_OPERATION → {direction: enum(later|before)} | TIMESTAMP_GET_DATE_OR_TIME → {extract: enum(DATE|TIME)}` — Optional non-databinding scalar config for the created formula (e.g. distance unit, rounding mode, time unit). The config kind must match the chosen operator, otherwise the call fails. Use GET_FORMULA_CONFIG_OPTIONS on an existing formula to discover the exact shape and the allowed values.
 - `operation`: `enum(REPLACE|CONCAT)` — Specifies how to apply the data: 'REPLACE' overwrites the current value, 'CONCAT' appends to it. Default is 'REPLACE'.
-- `operator`: `enum(toText|toInteger|toDecimal|toDateTime|+|-|*|/|%|min|… 84 total)` — The formula operator — pick one returned by GET_FORMULA_OPERATORS at this path.
+- `operator`: `enum(toText|toInteger|toDecimal|toDateTime|+|-|*|/|%|min|… 85 total)` — The formula operator — pick one returned by GET_FORMULA_OPERATORS at this path.
 - `schemaPath` *(required)*: `array<{index: integer} | {key: string}>`
 
 ### `SET_FORMULA_CONFIG`
 
 Set the non-databinding scalar config of an existing formula (e.g. rounding mode, time unit, the enum of an enumEntries formula); the shape must match the operator — read it with GET_FORMULA_CONFIG_OPTIONS.
-- `config` *(required)*: `object · kind: enum(GEO_DISTANCE|GEO_POINT_GET_VALUE|DECIMAL|NUMBER_FORMATTING|DURATION_FORMATTING|DURATION|TIME_GET_PART|TIME_OPERATION|GET_CURRENT_TIME|TIMESTAMP_GET_DATE_OR_TIME|… 13 total) · per-kind: {language: enum(EN|ZH)} | {clearTrailingZeros: boolean, roundingMode: enum(HALF_EVEN|HALF_UP|HALF_DOWN|UP|DOWN|CEILING|FLOOR)} | {dateTimeUnit: enum(year|month|day|hour|minute|second|millisecond|weekday|week)} | {timeUnit: enum(day|hour|minute|second|millisecond)} | {enumId?: string} | {unit: enum(METER|KILOMETER|MILE)} | {getValueType: enum(latitude|longitude)} | {timeType: enum(DATE|TIME|TIMESTAMP)} | {decimalPlaces?: integer, format: enum(THOUSANDS_SEPARATOR|PERCENT)} | {hideSuffix?: boolean, language: enum(EN|ZH)} | {direction: enum(later|before)} | {extract: enum(DATE|TIME)}` — The non-databinding scalar config to apply to the formula at the path. The config kind must match the target formula; call GET_FORMULA_CONFIG_OPTIONS first to discover the exact shape and the allowed values for each field.
+- `config` *(required)*: `object · kind: DATE_TIME_FORMATTING → {language: enum(EN|ZH)} | DECIMAL → {clearTrailingZeros: boolean, roundingMode: enum(HALF_EVEN|HALF_UP|HALF_DOWN|UP|DOWN|CEILING|FLOOR)} | DURATION → {dateTimeUnit: enum(year|month|day|hour|minute|second|millisecond|weekday|week)} | DURATION_FORMATTING → {timeUnit: enum(day|hour|minute|second|millisecond)} | ENUM_ENTRIES → {enumId?: string} | GEO_DISTANCE → {unit: enum(METER|KILOMETER|MILE)} | GEO_POINT_GET_VALUE → {getValueType: enum(latitude|longitude)} | GET_CURRENT_TIME → {timeType: enum(DATE|TIME|TIMESTAMP)} | NUMBER_FORMATTING → {decimalPlaces?: integer, format: enum(THOUSANDS_SEPARATOR|PERCENT)} | RELATIVE_TIME → {hideSuffix?: boolean, language: enum(EN|ZH)} | TIME_GET_PART → {dateTimeUnit: enum(year|month|day|hour|minute|second|millisecond|weekday|week)} | TIME_OPERATION → {direction: enum(later|before)} | TIMESTAMP_GET_DATE_OR_TIME → {extract: enum(DATE|TIME)}` — The non-databinding scalar config to apply to the formula at the path. The config kind must match the target formula; call GET_FORMULA_CONFIG_OPTIONS first to discover the exact shape and the allowed values for each field.
 - `schemaPath` *(required)*: `array<{index: integer} | {key: string}>`
 
 ### `SET_FUNCTION_BINDING_PAGE_URL_TARGET`
@@ -298,7 +298,7 @@ Rename a conditional filter by id (from GET_REQUEST_FILTER_CONTEXT). The Default
 ### `ADD_REQUEST_FILTER_CONDITION`
 
 Add a column where-condition to a conditional filter whose whereTrack is COLUMN_WHERE; a WHERE_CONDITION filter is built with INSERT_CONDITION_BOOL_EXP instead. Target the filter's whereSchemaPath (or a nested AND/OR within it) from GET_REQUEST_FILTER_CONTEXT, pass the column's pathComponents copied verbatim from selectableColumns, and pick an operator from that column's allowedOperators (defaults to _eq). The comparison value is seeded empty — fill it afterwards with a binding tool at the condition's value path.
-- `columnPathComponents` *(required)*: `array<{arguments?: map<string, object>, componentMRef?: string, displayName?: string, itemType?: string, name: string, tpaResultSource?: enum(2xx|4xx|5xx), type?: string}>` — The column to filter on, as a `pathComponents` list copied verbatim from a GET_REQUEST_FILTER_CONTEXT `selectableColumns` entry — never hand-built.
+- `columnPathComponents` *(required)*: `array<{arguments?: map<string, object>, componentMRef?: string, displayName?: string, name: string, type?: string}>` — The column to filter on, as a `pathComponents` list copied verbatim from a GET_REQUEST_FILTER_CONTEXT `selectableColumns` entry — never hand-built.
 - `operator`: `string` — Comparison operator (e.g. `_eq`, `_neq`, `_gt`, `_lt`, `_gte`, `_lte`, `_is_null`, `_is_not_null`, `_in`, `_nin`, `_like`, `_ilike`). Defaults to `_eq`. Pick one from the column's `allowedOperators` in GET_REQUEST_FILTER_CONTEXT.
 - `schemaPath` *(required)*: `array<{index: integer} | {key: string}>` — Schema path of the target conditional filter's `where` (the `whereSchemaPath` from GET_REQUEST_FILTER_CONTEXT read with `whereTrack: COLUMN_WHERE`), or a nested AND/OR sub-expression within it to append into. This tool edits the filter's column-comparison `where`; a filter that already stores a `whereCondition` tree is edited with INSERT_CONDITION_BOOL_EXP and the other condition tools instead, and this one is rejected there.
 - `value`: `object` — Optional comparison value binding; an empty value of the column's type is seeded when omitted, to be filled afterwards with a CREATE_*_BINDING tool on this condition's `value`.
@@ -313,7 +313,7 @@ Change the comparison operator of an existing column where-condition at the give
 ### `UPDATE_REQUEST_FILTER_CONDITION_COLUMN`
 
 Point an existing column where-condition at another column, keeping its place in its group and any NOT around it — use this instead of deleting and re-adding the condition. Pass the new column's pathComponents copied verbatim from GET_REQUEST_FILTER_CONTEXT selectableColumns. The operator resets to _eq (or the one you pass, from that column's allowedOperators) and the value to an empty one, since both were chosen for the old column — bind the value again afterwards.
-- `columnPathComponents` *(required)*: `array<{arguments?: map<string, object>, componentMRef?: string, displayName?: string, itemType?: string, name: string, tpaResultSource?: enum(2xx|4xx|5xx), type?: string}>` — The new column, as a `pathComponents` list copied verbatim from a GET_REQUEST_FILTER_CONTEXT `selectableColumns` entry — never hand-built.
+- `columnPathComponents` *(required)*: `array<{arguments?: map<string, object>, componentMRef?: string, displayName?: string, name: string, type?: string}>` — The new column, as a `pathComponents` list copied verbatim from a GET_REQUEST_FILTER_CONTEXT `selectableColumns` entry — never hand-built.
 - `operator`: `string` — Comparison operator for the new column. Defaults to `_eq`. Pick one from the column's `allowedOperators` in GET_REQUEST_FILTER_CONTEXT.
 - `schemaPath` *(required)*: `array<{index: integer} | {key: string}>` — Schema path of the column condition to point at another column. It stays where it is in its group, keeping any NOT around it; the old operator and value are dropped, since they were chosen for the old column's type.
 - `value`: `object` — Optional comparison value binding; an empty value of the new column's type is seeded when omitted, to be filled afterwards with a CREATE_*_BINDING tool on this condition's `value`.
@@ -321,7 +321,7 @@ Point an existing column where-condition at another column, keeping its place in
 ### `ADD_REQUEST_SORT_CONFIG`
 
 Add a sort rule to a conditional filter. Target the filter's sortConfigsSchemaPath from GET_REQUEST_FILTER_CONTEXT and pass the column pathComponents copied from selectableColumns; direction defaults to ascending.
-- `field` *(required)*: `array<{arguments?: map<string, object>, componentMRef?: string, displayName?: string, itemType?: string, name: string, tpaResultSource?: enum(2xx|4xx|5xx), type?: string}>` — The column to sort by, as a `pathComponents` list copied from a GET_REQUEST_FILTER_CONTEXT `selectableColumns` entry.
+- `field` *(required)*: `array<{arguments?: map<string, object>, componentMRef?: string, displayName?: string, name: string, type?: string}>` — The column to sort by, as a `pathComponents` list copied from a GET_REQUEST_FILTER_CONTEXT `selectableColumns` entry.
 - `schemaPath` *(required)*: `array<{index: integer} | {key: string}>` — Schema path of the target conditional filter's `filter` (the `sortConfigsSchemaPath` from GET_REQUEST_FILTER_CONTEXT).
 - `sort`: `enum(descending|ascending)` — Sort direction; defaults to ascending.
 
@@ -329,7 +329,7 @@ Add a sort rule to a conditional filter. Target the filter's sortConfigsSchemaPa
 
 Change a sort rule's column and/or direction by its index within the filter's sortConfigs. To rank rows by how similar a text column is to some text (semantic search results), set type VECTOR on a selectableColumns entry marked vectorSortable; if it is not marked hasVectorStorage, call ADD_TABLE_EXTENSION on that column first or the sort fails validation. Then bind the text to compare against at the comparisonSchemaPath the call returns. A vector sort cannot be combined with load-more paging.
 - `calculation`: `enum(EUCLIDEAN|COSINE)` — Distance function of a VECTOR sort; COSINE when switching to VECTOR without one.
-- `field`: `array<{arguments?: map<string, object>, componentMRef?: string, displayName?: string, itemType?: string, name: string, tpaResultSource?: enum(2xx|4xx|5xx), type?: string}>` — New sort column path components; unchanged when omitted. Picking a new column for a VECTOR sort turns it back into an ascending BASIC sort unless `type` says VECTOR.
+- `field`: `array<{arguments?: map<string, object>, componentMRef?: string, displayName?: string, name: string, type?: string}>` — New sort column path components; unchanged when omitted. Picking a new column for a VECTOR sort turns it back into an ascending BASIC sort unless `type` says VECTOR.
 - `index` *(required)*: `integer` — Index of the sort config to update within the filter's `sortConfigs`.
 - `schemaPath` *(required)*: `array<{index: integer} | {key: string}>`
 - `sort`: `enum(descending|ascending)` — New sort direction of a BASIC sort; unchanged when omitted.
@@ -338,6 +338,6 @@ Change a sort rule's column and/or direction by its index within the filter's so
 Then ship:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema validate && npx -y zion-mcp@2.8.8 project sync-backend
+npx -y zion-mcp@2.8.9 schema validate && npx -y zion-mcp@2.8.9 project sync-backend
 ```
 `project sync-backend` aborts with `SAVE_SCHEMA_WITHOUT_PATCHES` when nothing is pending — make at least one change before shipping.

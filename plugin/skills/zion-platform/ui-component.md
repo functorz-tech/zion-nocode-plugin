@@ -97,6 +97,7 @@ When a screen has two modes, do NOT reach for a conditional container first. Ask
 A switchable signup / login is therefore conditional data plus a conditional action over ONE shared form — not two branches each holding a copy of the same fields. Wrapping shared UI in branches is the classic wrong answer: it looks right and silently doubles the tree.
 TAB_VIEW is a different question: use it only when the tab strip itself is the affordance the user should see and click. It renders tab chrome you cannot remove.
 Both TAB_VIEW and CONDITIONAL_VIEW take `preserveStateOnSwitch`: true keeps every case alive, so a scrolled list, a half-filled input or a loaded query survives switching away and back; false tears the inactive case down and rebuilds it. Both are created with it ON. Turn it off only when stale state would be wrong (a form that must reset), and remember the cost: every case stays mounted.
+A mobile app's MODAL takes `presentation`: OVERLAY (the default) keeps its own layout, even as a top banner; BOTTOM_SHEET is the system sheet rising from the bottom, for action sheets and pickers, always full width and ignoring position and z-index.
 
 ### Components That Display a Field of Their Data
 DATA_SELECTOR and SELECT_VIEW name the field they display with `displayDataField`. Binding the dataSource is not enough — one whose data source resolves to a list of objects is invalid until its displayDataField is set. Set it with `UPDATE_COMPONENT_PROPERTIES`, passing the field's plain NAME as a string; the full field reference is resolved for you, so never hand-assemble one.
@@ -118,7 +119,7 @@ A WEB page's URL path parameters are its URL_PATH inputs; under SSR/SSG each nee
 Rendering mode, sitemap mode and robots.txt are client-wide, not per page. Read them with `GET_SEO_INFO`; switch the mode with `SET_SEO_RENDERING_METHOD` or replace robots.txt with `SET_SEO_ROBOTS_TXT`. The sitemap mode is derived, not set: CSR → AUTO, SSG → BY_PATH_DATA, SSR keeps the current value. SSG needs the project's SEO capability — refused when the capability data reports none, allowed when that data is unavailable; SSR needs a single-tenant server and is always refused here, so ask the user to switch it in the project settings. Leaving SSG clears the pages generated at publish time.
 
 ### Page SEO Fields
-Per-page SEO lives on the page's `PageSeoConfig`, not the client: TDK (seoTitle / seoDescription / seoKeywords), seoThumbnail (og:image), canonicalUrl, noindex, excludeFromSitemap, structuredData and sitemapLastmod. Static pages carry them too, so this is not path-range work. **Read first** with `GET_SEO_PAGE_DETAIL` — each field's binding kind and value, the structured-data shape, the lastmod source — then set only what is unset, never overwriting a configured field. noindex keeps the page out of search indexes but still reachable; excludeFromSitemap only drops it from the sitemap. A user center, search-result or draft page usually wants both; a crawlable page that should not compete in the sitemap wants excludeFromSitemap alone. canonicalUrl points search engines at the main URL of content reachable at more than one URL. These slots are data-binding leaves, not plain properties: take their schemaPaths from `GET_COMPONENT_BINDABLE_PROPERTIES` and write them with the bindings plugin's `CREATE_*_BINDING` tools, adding `ADD_CUSTOM_ARRAY_BINDING_ITEMS` first when structuredData has no items. Never pass `seoConfig` to a generic property-setting tool — it is refused, because a partial blob would drop the other fields. sitemapLastmod is not a binding (a fixed date or a table column) and has no write tool yet. Look types up with `GET_ALL_SEO_STRUCTURED_DATA_TYPES_INFO` and `GET_SEO_STRUCTURED_DATA_TYPE_DETAIL`. **Do not touch these fields unless the user asks for SEO** — an unrequested change to indexing is user-visible.
+Per-page SEO lives on the page's `PageSeoConfig`, not the client: TDK (seoTitle / seoDescription / seoKeywords), seoThumbnail (og:image), canonicalUrl, noindex, excludeFromSitemap, structuredData and sitemapLastmod. Static pages carry them too, so this is not path-range work. **Read first** with `GET_SEO_PAGE_DETAIL` — each field's binding kind and value, the structured-data shape, the lastmod source — then set only what is unset, never overwriting a configured field. noindex keeps the page out of search indexes but still reachable; excludeFromSitemap only drops it from the sitemap. A user center, search-result or draft page usually wants both; a crawlable page that should not compete in the sitemap wants excludeFromSitemap alone. canonicalUrl points search engines at the main URL of content reachable at more than one URL. These slots are data-binding leaves, not plain properties: take their schemaPaths from `GET_COMPONENT_BINDABLE_PROPERTIES` and write them with the bindings plugin's `CREATE_*_BINDING` tools, adding `ADD_CUSTOM_ARRAY_BINDING_ITEMS` first when structuredData has no items. Never pass `seoConfig` to a generic property-setting tool — it is refused, because a partial blob would drop the other fields. sitemapLastmod is not a binding: a fixed date or a table column, set or cleared with `SET_SEO_SITEMAP_LASTMOD`; a table-column source from a table other than the page's path-data table is only warned about at publish, and that page then gets no lastmod. Look types up with `GET_ALL_SEO_STRUCTURED_DATA_TYPES_INFO` and `GET_SEO_STRUCTURED_DATA_TYPE_DETAIL`. **Do not touch these fields unless the user asks for SEO** — an unrequested change to indexing is user-visible.
 
 ### Data Bindings on Components
 `GET_COMPONENT_BINDABLE_PROPERTIES` lists every place a component can be bound — always start there and copy the paths verbatim, never hand-assemble one. It returns `properties`, the component's own slots, each with its ready-to-use schemaPath, expected type, current binding and scope; and `actionSlots`, the parameter slots of the actions already wired to its events, chained success/failure branches included. `ADD_COMPONENT_ACTIONS` echoes an action's slots when it creates it — bind them in the same turn when you can, and use `actionSlots` to find them again later. Fill the echoed paths with the bindings plugin's tools: `BROWSE_DATA_BINDING_OPTIONS` + `CREATE_OPTION_BINDING` for dataSource slots and other dynamic values, `CREATE_CONST_BINDING` for literals. A LIST, SELECT_VIEW or DATA_SELECTOR can take its dataSource either way, and the options tree offers both in one answer: the tables under 'Table', and any page query under 'Context > Current page > Data source'. **Prefer the table** — a component that owns its data source is filtered, sorted and retyped in one place, and `GET_REQUEST_FILTER_CONTEXT` narrows it at the component's own path. Reach for a page query (`ADD_COMPONENT_QUERY` first) only when the SAME result set is genuinely shared — two components reading one query, or a filter the page tunes centrally. One component, one filtered list is not a sharing case: a page variable there buys nothing and leaves a second thing to keep in step. Inside a list cell (scope "list-cell:<listId>") the options tree additionally offers the current list item's fields under 'item-data' — bind cell children to those instead of re-querying the table.
@@ -147,17 +148,17 @@ A `component capture-canvas` shows what the user will see, which `schema validat
 
 ## How to drive it (CLI only)
 
-All commands are `npx -y zion-mcp@2.8.8 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
+All commands are `npx -y zion-mcp@2.8.9 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
 between calls. **Edits do NOT go live until `project sync-backend`.**
 
 ```bash
-npx -y zion-mcp@2.8.8 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.8 login
+npx -y zion-mcp@2.8.9 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.9 login
 # create a NEW project (auto-pins it and its client; BACKEND_ONLY only if the front end is hosted elsewhere):
 # clients: WEB | WECHAT_MINI_PROGRAM | MOBILE | BACKEND_ONLY
-npx -y zion-mcp@2.8.8 project create --projectName "My App" --appType WEB
-# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.8 projects search):
-npx -y zion-mcp@2.8.8 project set-current --projectExId <exId>
-npx -y zion-mcp@2.8.8 schema load                               # warm the schema session
+npx -y zion-mcp@2.8.9 project create --projectName "My App" --appType WEB
+# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.9 projects search):
+npx -y zion-mcp@2.8.9 project set-current --projectExId <exId>
+npx -y zion-mcp@2.8.9 schema load                               # warm the schema session
 ```
 
 `project set-current` also makes the project's only client the current one, which is what pages and
@@ -168,7 +169,7 @@ APIs, permissions, secrets).
 Operations run through one verb:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
+npx -y zion-mcp@2.8.9 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
 ```
 Each call is applied immediately — any resulting CRDT patch is uploaded. Batch several calls in one array; use `schema undo` to revert the last change.
 A batch is all-or-nothing: when any call in the array fails, the whole batch's changes are discarded even though the other calls returned success — only the failing call's error is reported, so after a batch error re-read (`GET_*`) before assuming anything persisted.
@@ -217,6 +218,7 @@ A batch is all-or-nothing: when any call in the array fails, the whole batch's c
 | Remove a URL path parameter's whole range | `DELETE_SEO_PATH_RANGE` | `pageId`, `pathData` |
 | Switch the rendering method | `SET_SEO_RENDERING_METHOD` | `renderingMethod` |
 | Replace the robots.txt content | `SET_SEO_ROBOTS_TXT` | `content` |
+| Set or clear a page's sitemap lastmod source | `SET_SEO_SITEMAP_LASTMOD` | `pageId`, `source` |
 | schema.org vocabulary: every type, top-level flag, what it extends | `GET_ALL_SEO_STRUCTURED_DATA_TYPES_INFO` | — |
 | One schema.org type's properties and their ranges | `GET_SEO_STRUCTURED_DATA_TYPE_DETAIL` | `typeName` |
 | Client variables: state, values, value paths | `GET_CLIENT_VARIABLES_INFO` | — |
@@ -234,11 +236,11 @@ A batch is all-or-nothing: when any call in the array fails, the whole batch's c
 
 Component writes go through the CLI like any other edit: `GET_COMPONENT_TEMPLATE` then `ADD_COMPONENT` to build, `UPDATE_COMPONENT_STYLE` to restyle, `MOVE_COMPONENTS` to restructure, `ADD_COMPONENT_ACTIONS` to wire events, `DELETE_COMPONENTS` to remove — see "Building & Editing the Component Tree" above. A screen can be schema-valid and still look wrong: verify structurally with `GET_CONTAINER_CHILDREN_INFO` and `GET_INCOMPLETE_STRUCTURES` (its `responsiveRisks` catches the desktop-width-on-phone case), and where appearance is the acceptance criterion, look at it with `component capture-canvas` (see "Reading A Screenshot" above) rather than guessing.
 
-The preset tab-bar icon library is reachable: `npx -y zion-mcp@2.8.8 component tab-bar-icons` lists every icon this deployment ships as a name and the media exId `UPDATE_TAB_BAR_ITEMS` takes. A shown tab needs an icon for both its normal and its selected state or the project reports an error, and the exIds are hashids of media rows that cannot be derived from an icon's name — a value that could not be an exId is refused by the write rather than failing the mini-program build over a file it cannot find, so take them from that listing and never invent one. An icon the library does not ship still has to be brought in through the editor (`web-assets.md`) or picked there by the user: nothing here imports media.
+The preset tab-bar icon library is reachable: `npx -y zion-mcp@2.8.9 component tab-bar-icons` lists every icon this deployment ships as a name and the media exId `UPDATE_TAB_BAR_ITEMS` takes. A shown tab needs an icon for both its normal and its selected state or the project reports an error, and the exIds are hashids of media rows that cannot be derived from an icon's name — a value that could not be an exId is refused by the write rather than failing the mini-program build over a file it cannot find, so take them from that listing and never invent one. An icon the library does not ship still has to be brought in through the editor (`web-assets.md`) or picked there by the user: nothing here imports media.
 
 Then ship:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema validate && npx -y zion-mcp@2.8.8 project sync-backend
+npx -y zion-mcp@2.8.9 schema validate && npx -y zion-mcp@2.8.9 project sync-backend
 ```
 `project sync-backend` aborts with `SAVE_SCHEMA_WITHOUT_PATCHES` when nothing is pending — make at least one change before shipping.

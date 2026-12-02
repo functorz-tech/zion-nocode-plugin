@@ -82,17 +82,17 @@ A custom role does nothing until an account holds it. Two ways:
 
 ## How to drive it (CLI only)
 
-All commands are `npx -y zion-mcp@2.8.8 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
+All commands are `npx -y zion-mcp@2.8.9 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
 between calls. **Edits do NOT go live until `project sync-backend`.**
 
 ```bash
-npx -y zion-mcp@2.8.8 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.8 login
+npx -y zion-mcp@2.8.9 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.9 login
 # create a NEW project (auto-pins it and its client; BACKEND_ONLY only if the front end is hosted elsewhere):
 # clients: WEB | WECHAT_MINI_PROGRAM | MOBILE | BACKEND_ONLY
-npx -y zion-mcp@2.8.8 project create --projectName "My App" --appType WEB
-# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.8 projects search):
-npx -y zion-mcp@2.8.8 project set-current --projectExId <exId>
-npx -y zion-mcp@2.8.8 schema load                               # warm the schema session
+npx -y zion-mcp@2.8.9 project create --projectName "My App" --appType WEB
+# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.9 projects search):
+npx -y zion-mcp@2.8.9 project set-current --projectExId <exId>
+npx -y zion-mcp@2.8.9 schema load                               # warm the schema session
 ```
 
 `project set-current` also makes the project's only client the current one, which is what pages and
@@ -103,7 +103,7 @@ APIs, permissions, secrets).
 Operations run through one verb:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
+npx -y zion-mcp@2.8.9 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
 ```
 Each call is applied immediately — any resulting CRDT patch is uploaded. Batch several calls in one array; use `schema undo` to revert the last change.
 A batch is all-or-nothing: when any call in the array fails, the whole batch's changes are discarded even though the other calls returned success — only the failing call's error is reported, so after a batch error re-read (`GET_*`) before assuming anything persisted.
@@ -139,7 +139,7 @@ Shapes and field docs below are generated from ztype's `tool-schemas.json` (the 
 Create custom roles with the editor's minimal-grant defaults (extend them with the set_*_permission tools). If GET_ALL_ROLES_INFO reports "not activated", call ACTIVATE_ROLE_PERMISSION first.
 - `items` *(required)*: `array<{description?: string, name: string}>` — Custom roles to create. A new role starts with no table operations granted (except the account table's basic profile read/update), empty action-flow and API allow-lists, all AI agents allowed and the default payment permission — grant more via the UPDATE_ROLE_*_PERMISSION tools. Requires role permission (RBAC) to already be activated: when GET_ALL_ROLES_INFO reports that it is not activated, call ACTIVATE_ROLE_PERMISSION first.
   - `items[].description` — Optional description of the role.
-  - `items[].name` — Display name of the new role; must be unique among roles, and fixed once the role has been deployed to the backend.
+  - `items[].name` — Display name of the new role, at most 30 characters; must be unique among roles, and fixed once the role has been deployed to the backend.
 
 ### `UPDATE_ROLE_TABLE_PERMISSION`
 
@@ -175,6 +175,6 @@ Seed a role's conditional check on one action flow / AI agent, on top of the all
 Then ship:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema validate && npx -y zion-mcp@2.8.8 project sync-backend
+npx -y zion-mcp@2.8.9 schema validate && npx -y zion-mcp@2.8.9 project sync-backend
 ```
 `project sync-backend` aborts with `SAVE_SCHEMA_WITHOUT_PATCHES` when nothing is pending — make at least one change before shipping.

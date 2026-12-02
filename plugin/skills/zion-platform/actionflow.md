@@ -55,7 +55,7 @@ Create flows with `ADD_ACTION_FLOWS` (each seeds an empty FLOW_START → FLOW_EN
 Condition branches use their left-to-right editor order. At runtime, only the first branch whose condition is true has its branch body executed; branches to its right are not entered. Put an `Always` branch last when fallback behavior is required—an earlier `Always` branch shadows every branch to its right. Do not rely on the no-match behavior; provide an explicit fallback whenever the flow must choose a branch. Only `MUTUAL_EXCLUSION` is supported. `MUTUAL_TOLERANCE` may still appear in generated argument schemas, but tolerance branches are not implemented and fail at runtime. Always set a Condition node's `conditionType` to `MUTUAL_EXCLUSION`.
 
 ### Node Input Visibility (Scope)
-What a node can bind to is not "any earlier node": ztype limits it to the nodes **visible** from that site — the ones on its straight path back from FLOW_START. The data binding options tree returned with every binding response (its "Actionflow data" branch) already applies this rule and is the authoritative list of reachable node outputs; if a node is absent there it is out of scope, so never hand-build a path to reach it.
+What a node can bind to is not "any earlier node": ztype limits it to the nodes **visible** from that site — the ones on its straight path back from FLOW_START. The data binding options tree returned with every binding response (its "Context" branch) already applies this rule and is the authoritative list of reachable node outputs; if a node is absent there it is out of scope, so never hand-build a path to reach it.
 
 Loops and Condition branches are **one-way scopes**. From *inside* a block, a node sees the outer scope, the flow inputs, and — in a Loop — the current item; but from *outside* the block (any node after the loop's end or after a branch merge) the block's inner nodes are invisible, and sibling branches never see one another. A value produced inside one branch or one loop iteration therefore CANNOT be bound directly by a later node — it will not appear in that node's options tree.
 
@@ -81,17 +81,17 @@ The list above is the methods you will reach for, not the whole API. The complet
 
 ## How to drive it (CLI only)
 
-All commands are `npx -y zion-mcp@2.8.8 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
+All commands are `npx -y zion-mcp@2.8.9 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
 between calls. **Edits do NOT go live until `project sync-backend`.**
 
 ```bash
-npx -y zion-mcp@2.8.8 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.8 login
+npx -y zion-mcp@2.8.9 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.9 login
 # create a NEW project (auto-pins it and its client; BACKEND_ONLY only if the front end is hosted elsewhere):
 # clients: WEB | WECHAT_MINI_PROGRAM | MOBILE | BACKEND_ONLY
-npx -y zion-mcp@2.8.8 project create --projectName "My App" --appType WEB
-# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.8 projects search):
-npx -y zion-mcp@2.8.8 project set-current --projectExId <exId>
-npx -y zion-mcp@2.8.8 schema load                               # warm the schema session
+npx -y zion-mcp@2.8.9 project create --projectName "My App" --appType WEB
+# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.9 projects search):
+npx -y zion-mcp@2.8.9 project set-current --projectExId <exId>
+npx -y zion-mcp@2.8.9 schema load                               # warm the schema session
 ```
 
 `project set-current` also makes the project's only client the current one, which is what pages and
@@ -102,7 +102,7 @@ APIs, permissions, secrets).
 Operations run through one verb:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
+npx -y zion-mcp@2.8.9 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
 ```
 Each call is applied immediately — any resulting CRDT patch is uploaded. Batch several calls in one array; use `schema undo` to revert the last change.
 A batch is all-or-nothing: when any call in the array fails, the whole batch's changes are discarded even though the other calls returned success — only the failing call's error is reported, so after a batch error re-read (`GET_*`) before assuming anything persisted.
@@ -197,7 +197,7 @@ hits the whole table.
 
 AI / video nodes must be async (`isAsync=true`). Discover node/ids via `GET_ACTION_FLOW_DETAIL`; fill node value bindings with `data-binding.md`.
 
-**Preset integration nodes (dynamic catalog):** beyond the built-in node types above, the editor exposes a server-managed set of published `TEMPLATE_CODE` templates (SMS, file/media helpers, video/AI generation, …) that varies by deployment — never assume a specific provider exists. Plan with `npx -y zion-mcp@2.8.8 actionflow list-node-templates` (display names plus input/output param types; it carries no id). To add one, read the add-node menu with `BROWSE_ACTION_FLOW_ADD_NODE_OPTIONS` at the position and pass that entry's `node` to `ADD_ACTION_FLOW_NODE`, then bind its inputs at the node's `schemaPath` per `data-binding.md`.
+**Preset integration nodes (dynamic catalog):** beyond the built-in node types above, the editor exposes a server-managed set of published `TEMPLATE_CODE` templates (SMS, file/media helpers, video/AI generation, …) that varies by deployment — never assume a specific provider exists. Plan with `npx -y zion-mcp@2.8.9 actionflow list-node-templates` (display names plus input/output param types; it carries no id). To add one, read the add-node menu with `BROWSE_ACTION_FLOW_ADD_NODE_OPTIONS` at the position and pass that entry's `node` to `ADD_ACTION_FLOW_NODE`, then bind its inputs at the node's `schemaPath` per `data-binding.md`.
 
 ## Arguments (generated from ztype)
 
@@ -218,7 +218,7 @@ Return the data and variables in scope at a node's schema path — what a bindin
 
 Create one or more action flows. Each is seeded empty (FLOW_START connected straight to FLOW_END); add nodes afterwards with ADD_ACTION_FLOW_NODE. Leave `groupId` unset unless the flow belongs in a specific group — naming one also edits the group configuration, so GET_ACTION_FLOW_GROUPS has to be read first.
 - `items` *(required)*: `array<{displayName: string, groupId?: string, isAsync?: boolean, timeout?: integer}>` — Action flows to create. Each is seeded with an empty body (a FLOW_START connected directly to a FLOW_END); add nodes afterwards with ADD_ACTION_FLOW_NODE.
-  - `items[].displayName` — Display name of the new action flow.
+  - `items[].displayName` — Display name of the new action flow; unique among action flows and at most 32 characters, each Chinese or other non-Latin character counting as 2.
   - `items[].groupId` — Target group id, as the action-flow group listing reports it; omit to leave the flow in the default ungrouped section.
   - `items[].isAsync` — Whether the flow runs asynchronously (fire-and-forget). Defaults to synchronous.
   - `items[].timeout` — Execution timeout in seconds; omit to use the default of 30 for a synchronous flow and 120 for an asynchronous one. At least 1; a synchronous flow allows at most 60.
@@ -227,7 +227,7 @@ Create one or more action flows. Each is seeded empty (FLOW_START connected stra
 
 Update an action flow's display name, async/sync execution mode, or timeout.
 - `actionFlowId` *(required)*: `string` — The unique id of the action flow to update.
-- `displayName`: `string`
+- `displayName`: `string` — New display name; unique among action flows and at most 32 characters, each Chinese or other non-Latin character counting as 2. Null leaves it unchanged.
 - `isAsync`: `boolean` — Whether the flow runs asynchronously (fire-and-forget). Switching an asynchronous flow to false is refused while it still holds a node that only runs in an asynchronous flow, such as an AI node or a call to an asynchronous flow, because a synchronous flow holding one fails validation and cannot run; the refusal names those nodes, so delete or reconfigure them first.
 - `timeout`: `integer` — Execution timeout in seconds; omit to use the default of 30 for a synchronous flow and 120 for an asynchronous one. At least 1; a synchronous flow allows at most 60.
 - `useEventLoop`: `boolean`
@@ -280,7 +280,7 @@ Insert a node immediately after an existing node (afterNodeId). Read node ids fr
   - `node.limit` *(when `type=QUERY_RECORD`)* — Row limit, between 1 and 1000; defaults to 1. With a limit of 1 the node returns the table type; with a limit greater than 1 it returns a list of that table type.
   - `node.roleUuid` *(when `type=ADD_ROLE_TO_ACCOUNT|REMOVE_ROLE_FROM_ACCOUNT`)* — uuid of the role to add/remove; select it later when omitted.
   - `node.templateCodeId` *(when `type=TEMPLATE_CODE`)* — The uniqueId of the template code to run (provided by the caller). The template's declared inputs are seeded into inputArgsDataBinding (each input's default value, or an empty type-seeded binding); fill them with the CREATE_*_BINDING tools.
-  - `node.thirdPartyApiId` *(when `type=THIRD_PARTY_API`)* — uniqueId of the third-party API to call; left empty when omitted (select it later). When provided, the request id is generated and the API's declared inputs are seeded into inputs as empty bindings; fill them with the CREATE_*_BINDING tools. (Inputs are only seeded under the refactored type system.)
+  - `node.thirdPartyApiId` *(when `type=THIRD_PARTY_API`)* — uniqueId of the third-party API to call; left empty when omitted (select it later). When provided, the request id is generated and the API's declared inputs are seeded into inputs as empty bindings; fill them with the CREATE_*_BINDING tools.
 
 ### `UPDATE_ACTION_FLOW_NODE`
 
@@ -366,7 +366,7 @@ Add a named input slot (referenced as args.<name>) to a Run Code node; bind its 
 - `arrayLevel`: `integer` — How many list levels wrap the picked type: 0 = the type itself (default), 1 = a list of it, 2 = a list of lists. The query enumerates base types only, since the nesting has no end, so a list is asked for here and never by bracketing the identifier. The optional wrapper of the identifier passed alongside becomes the list's own: pick `null|t` for a list that may be absent, the concrete `t` for one that may not.
 - `name` *(required)*: `string` — Name (key) of the new input; must be unique within the node. Letters, digits and underscores only, never starting with a digit — the editor enforces the same rule on a manual rename, so a name that fails it cannot be edited in the UI once written. Write user-facing wording as a displayName or description instead.
 - `nodeId` *(required)*: `string` — uniqueId of the CUSTOM_CODE node.
-- `type`: `string` — The input's type. Copy a `typeIdentifier` returned by GET_ACTION_FLOW_SELECTABLE_TYPES with slot=CUSTOM_CODE_INPUT verbatim — never hand-build the string. A `typeIdentifier` echoed by a create or copy call counts as copied, not assembled. Defaults to an optional string when omitted. Only projects on the refactored type system carry a per-input type.
+- `type`: `string` — The input's type. Copy a `typeIdentifier` returned by GET_ACTION_FLOW_SELECTABLE_TYPES with slot=CUSTOM_CODE_INPUT verbatim — never hand-build the string. A `typeIdentifier` echoed by a create or copy call counts as copied, not assembled. Defaults to an optional string when omitted.
 
 ### `SET_CUSTOM_CODE_NODE_OUTPUT_TYPE`
 
@@ -462,7 +462,7 @@ Clear the flow's single typed output value.
 
 Extract method for flows: move one contiguous run of nodes (node ids from GET_ACTION_FLOW_DETAIL) into a new flow and leave a Run Actionflow node calling it in their place. Pick a block's start node to take the whole Condition / Loop block. What the run reads from outside itself (earlier nodes' results, flow inputs, variables, the enclosing loop's item) becomes an input of the new flow, already bound at the call node; results later nodes still read become its output and those readers are rewired. A variable the run assigns and the rest of the flow still reads (inside a loop body: any it assigns) is passed in, returned and written back by a Set Variable node after the call. A private object type the run would carry across the boundary (an API's response, say) is made a public object type in place, id unchanged, and listed in the result. replaceSource=false only creates the new flow and leaves the source flow untouched. Refused, with the reason, when the run is not contiguous, includes an Input / Output node or only one branch of a Condition, or carries a Break without its loop.
 - `actionFlowId` *(required)*: `string` — Action flow that holds the nodes, from GET_ALL_ACTION_FLOWS_INFO.
-- `displayName` *(required)*: `string` — Display name of the new action flow.
+- `displayName` *(required)*: `string` — Display name of the new action flow; unique among action flows and at most 32 characters, each Chinese or other non-Latin character counting as 2.
 - `groupId`: `string` — Group of the new flow; defaults to the source flow's group.
 - `nodeIds` *(required)*: `array<string>` — Nodes to move into the new flow: one contiguous run on the main line, inside one loop body or inside one branch arm. A branch / for-each / while node carries its whole block.
 - `replaceSource`: `boolean` — Defaults to true: the nodes are removed from the source flow and a call node takes their place. false only creates the new flow and leaves the source flow untouched, so no call node, no write-back node and no callNodeId in the result.
@@ -471,6 +471,6 @@ Extract method for flows: move one contiguous run of nodes (node ids from GET_AC
 Then ship:
 
 ```bash
-npx -y zion-mcp@2.8.8 schema validate && npx -y zion-mcp@2.8.8 project sync-backend
+npx -y zion-mcp@2.8.9 schema validate && npx -y zion-mcp@2.8.9 project sync-backend
 ```
 `project sync-backend` aborts with `SAVE_SCHEMA_WITHOUT_PATCHES` when nothing is pending — make at least one change before shipping.

@@ -22,12 +22,17 @@ Building on Zion happens at two levels, and they are not interchangeable. Level 
 
 ### 2.1 Level One — Scope The Release
 
-A request that names a product or a goal — "a todo app", "add memberships" — does not name a first release. Deciding that is your job, in a new project and an existing one alike. Cut the work into releases before you model any data, however much detail the request gives — the detail tells you what goes into the later releases, not that it all goes into the first. A request that names the objects to change — this table, that page, one flow — already is its own release and goes straight to level two:
+A request that names the objects to change — this table, that page, one flow — already is its own release and goes straight to level two. A request that names a product or a goal — "a todo app", "add memberships" — leaves open how much of it the first release builds, in a new project and an existing one alike. That is the user's call, so settle it with them before you model any data. When they have already divided the work — a PRD or plan with its own phases or milestones — they have made it: build its first phase without asking. Otherwise there are two scopes to offer:
 
-* **First release (MVP)**: the smallest thing that opens and shows the idea working — one role, the people the idea is for, and one happy path, built with exactly the pages and tables that path passes through from start to finish, and nothing it does not. Sign-in only when the idea depends on who someone is. No payments, orders that take money, memberships or points; no schedules or webhooks; no admin side; AI only when the idea itself is AI. The user should see the first page within a few minutes, not after the whole data layer is done.
-* **Later**: everything else the request asked for, named so it can be picked up next.
+* **What they asked for**: everything the request names, each part built end to end.
+* **First release (MVP)**: the smallest complete story the product exists for — what its users come to it to get done — walked from its first step to its last, with every role, page, table and action that story passes through, and nothing it does not. Size it by that story, not by a count of roles or pages, and not by kind of feature: when the story is a customer paying for an order, the payment is in it; when it is a store ordering stock that a supplier delivers and finance settles, all three sides are.
 
-State the cut in one line before you build anything, in the language the user writes in — e.g. "First release: a customer browses products and places an order; membership balance and points come later." A stated cut gets corrected in one sentence; an unstated one is discovered when the user asks where the rest went. Then carry only the first release into level two, and name what you deferred rather than dropping it silently: work that disappears without being named reads as you having missed half the request.
+When the two are the same, the request already is a first release: build it. Otherwise ask the user once before you build anything, with the two scopes as the options, in the language the user writes in. Each option says in one sentence what that scope builds; the first release's also names what comes later — e.g. "Members create, assign and finish tasks; reminders and weekly reports come later." A part the project's plan does not include is named there as needing an upgrade. Recommend one scope, and make it the answer the work goes on with if nobody replies:
+
+* what they asked for, when the user asks for it complete ("full-featured", "the whole thing"), lists the features they want, or gives a PRD;
+* the first release, when the request is only an idea — a product named with nothing said about what it must do.
+
+Build the scope that comes back. When the user corrects it later, their scope replaces it. Whatever the chosen scope leaves for later is named, in the plan and again when you close, rather than dropped: work that disappears without being named reads as you having missed half the request.
 
 ### 2.2 Level Two — Build That Release Path By Path
 
@@ -58,7 +63,7 @@ Zion distinguishes scopes by lifecycle and visibility:
 * **Current User**: the logged-in user object — id, profile fields, SSO claims.
 
 **Page scope** (lifetime = current page):
-* **Page Parameter**: passed from the caller. Path params (`/product/:id`) and query params (`?q=abc`) are both Page Parameters.
+* **Page Parameter**: passed from the caller, as a path param or a query param (`?q=abc`). A page's HTML path is only a prefix and never contains a `:param` segment; each path param is appended after it as `/name/value` (path `blog`, param `slug` → `/blog/slug/<value>`), or as `/value` when the page hides the first param's name.
 * **Page Variable**: local UI/form state — active tab, search keywords, loading flag.
 * **Page Data**: result of the page's Page Data Source (a remote query the page binds at load).
 * **Component State**: the value of stateful input components (Input, Select, Switch). Two-way binding writes flow back into Component State automatically.

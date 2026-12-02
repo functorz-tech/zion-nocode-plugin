@@ -17,7 +17,10 @@ Format: - {relative_path}: {page_title}
   - /changelog/year-2026: 2026 年更新日志
 * /docs
   - /docs: 产品简介与阅读指引
-  - /docs/actions: 行为配置
+  - /docs/account: 账户
+  - /docs/account/commission_rule: 推广者计划
+  - /docs/account/my_assets: 我的资产
+  - /docs/actions: 行为
   - /docs/actions/concept/interaction_model: 交互模型
   - /docs/actions/guide/ai_integration: 搭建 AI Agent
   - /docs/actions/guide/api_integration: 集成第三方 API
@@ -48,16 +51,14 @@ Format: - {relative_path}: {page_title}
   - /docs/actions/reference/trigger_list: 触发器
   - /docs/actions/reference/user_event_collection: 用户行为
   - /docs/actions/reference/wechat_features: 微信功能
-  - /docs/billing: 计费
-  - /docs/billing/commission_rule: 推广者计划
-  - /docs/billing/my_wallet: 我的钱包
-  - /docs/billing/resource_management: 管理项目资源
-  - /docs/billing/upgrade_plan: 升级项目版本
   - /docs/build_with_ai: AI 搭建
-  - /docs/build_with_ai/ai_copilot: AI Copilot 智能搭建
+  - /docs/build_with_ai/agent_files: 记忆与 Agent 文件
+  - /docs/build_with_ai/ai_copilot: AI 助手能搭什么
   - /docs/build_with_ai/bring_your_own_agent: 接入你自己的 AI 编程工具
-  - /docs/build_with_ai/reading_what_ai_built: 看懂 AI 搭出来的东西
-  - /docs/build_with_ai/taking_over: 随时自己接手
+  - /docs/build_with_ai/methodology: 规划与描述需求
+  - /docs/build_with_ai/reading_what_ai_built: 查看与接手
+  - /docs/build_with_ai/using_ai_copilot: 使用 AI 助手
+  - /docs/build_with_ai/verify: 线上验证与排错
   - /docs/code: 代码扩展
   - /docs/code/code_component: 开发代码组件
   - /docs/code/headless: Headless · Zion BaaS
@@ -80,7 +81,7 @@ Format: - {relative_path}: {page_title}
   - /docs/data/reference/data_types: 数据类型
   - /docs/data/reference/empty_values: 空值规则
   - /docs/data/reference/formula_dictionary: 公式参考
-  - /docs/design: UI 搭建
+  - /docs/design: 设计
   - /docs/design/concept/layout_concepts: 布局系统
   - /docs/design/concept/ui_organization_model: 理解 Zion 的 UI 组织方式
   - /docs/design/guide/studio_basics: 搭建第一个页面
@@ -111,11 +112,13 @@ Format: - {relative_path}: {page_title}
   - /docs/projects: 项目
   - /docs/projects/collaboration: 项目协作
   - /docs/projects/lifecycle: 项目管理
-  - /docs/start/editor_overview: 认识 Zion 编辑器
+  - /docs/projects/resource_management: 管理项目资源
+  - /docs/projects/upgrade_plan: 升级项目版本
+  - /docs/projects/version_history: 版本历史
+  - /docs/start/editor_overview: 认识编辑器
   - /docs/start/glossary: 产品术语表
-  - /docs/start/hello_world: 5分钟 待办事项应用 实战
-  - /docs/start/mental_models: 建立心智模型
-  - /docs/start/methodology: 软件设计方法论
+  - /docs/start/hello_world: 快速上手：用一句话搭出第一个应用
+  - /docs/start/mental_models: 产品心智模型
 * /templates
   - /templates: 模板使用教程
   - /templates/content/blog_template_tutorial: 博客模板使用教程
@@ -167,6 +170,7 @@ Format: - {relative_path}: {page_title}
   - /tutorial/feature_modules/role_based_content_gating: 内容可见性控制
   - /tutorial/feature_modules/sidebar: 侧边栏功能最佳实践
   - /tutorial/feature_modules/web_verification_code_countdown: Web 应用验证码倒计时最佳实践
+  - /tutorial/integrations/api_response_status_branching: 按 API 响应状态分流（物流下单）
   - /tutorial/integrations/integrate_express_100: 对接快递100最佳实践
   - /tutorial/integrations/official_account_to_wechat_mini_program: 公众号跳转小程序最佳实践
   - /tutorial/integrations/wechat_mini_program_ad: 微信小程序广告最佳实践
@@ -187,8 +191,8 @@ Format: - {relative_path}: {page_title}
 Read-only — no schema session needed.
 
 ```bash
-npx -y zion-mcp@2.8.8 docs search --query "how to configure wechat pay / alipay payments"
-npx -y zion-mcp@2.8.8 docs get-page --path "/03_data/01_database_basics"
+npx -y zion-mcp@2.8.9 docs search --query "how to configure wechat pay / alipay payments"
+npx -y zion-mcp@2.8.9 docs get-page --path "/03_data/01_database_basics"
 ```
 
 `docs search` returns `{ path, title, url }` ranked by relevance; `url` is a public HTTPS link you can cite. Pass a returned `path` to `docs get-page` to read the full markdown. Search before answering how-to questions, and ground every claim in the retrieved page.

@@ -9,9 +9,9 @@ description: >-
 At the start of a session, identify the active project and pin it:
 
 ```bash
-npx -y zion-mcp@2.8.9 projects search --projectName "My App"
-npx -y zion-mcp@2.8.9 project set-current --projectExId <exId>
-npx -y zion-mcp@2.8.9 schema load
+npx -y zion-mcp@2.8.10 projects search --projectName "My App"
+npx -y zion-mcp@2.8.10 project set-current --projectExId <exId>
+npx -y zion-mcp@2.8.10 schema load
 ```
 
 **Agent files** are the project's persistent notes, shared with its built-in AI assistant and stored on the platform, not on this machine. `project set-current` prints the project's `AGENTS.md` files and an index of every file, and `agent-files snapshot` prints them again. Read and change them with `agent-files read|write|edit|list|grep|rename|delete` (`agent-files <verb> --help` lists each verb's flags): `/project/...` is shared with every collaborator on the project, `/user/...` is private to you and follows you into all your projects.
@@ -54,4 +54,4 @@ Each capability is a sibling file in this skill folder. When a task calls for on
 
 For broad architecture or cross-domain planning, read `platform-overview.md`.
 
-> **Always invoke the CLI exactly as written above** — via `npx -y zion-mcp@2.8.9` — never bare `zion-mcp`, even though `--help` prints its own name that way. The `@2.8.9` version pin runs this plugin's exact published build, so a globally-installed `zion-mcp` (or `zion`) on `PATH` can't shadow it.
+> **Always invoke the CLI exactly as written above** — via `npx -y zion-mcp@2.8.10` — never bare `zion-mcp`, even though `--help` prints its own name that way. The `@2.8.10` version pin runs this plugin's exact published build, so a globally-installed `zion-mcp` (or `zion`) on `PATH` can't shadow it.

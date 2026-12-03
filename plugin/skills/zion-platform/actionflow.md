@@ -49,7 +49,7 @@ A flow returns a **single typed output value**: set its type with `SET_ACTION_FL
 `CLEAR_ACTION_FLOW_OUTPUT`; bind the value afterwards at the output's schema path.
 
 ### Building & Editing a Flow
-Create flows with `ADD_ACTION_FLOWS` (each seeds an empty FLOW_START → FLOW_END), then read node and structure ids from `GET_ACTION_FLOW_DETAIL` before editing. See what can be added after a node with `BROWSE_ACTION_FLOW_ADD_NODE_OPTIONS` at that same position, then add an entry's `node` with `ADD_ACTION_FLOW_NODE`; reorder with `MOVE_ACTION_FLOW_NODES`, remove with `DELETE_ACTION_FLOW_NODES`, and branch a Condition node with `ADD_ACTION_FLOW_BRANCH_ITEM`. When a flow has grown a run of nodes that reads as one step, or the same run is wanted in another flow, extract it with `EXTRACT_ACTION_FLOW_NODES` instead of rebuilding it: the run becomes a new flow with the inputs and output it needs, and a Run Actionflow node calling it stays in place. Every node's displayName should state its business intent ('Insert generation request', 'Decrement like count') rather than the node-type default — it is optional, and a name left off becomes that default, so omit it only when no better name fits. Edit a node's name or type-scalar config with `UPDATE_ACTION_FLOW_NODE`, but set its data bindings (values, conditions, data sources, mutation fields) with the bindings plugin at the node's schema path — never inline. A node's schema path is NEVER hand-built: copy it from `ADD_ACTION_FLOW_NODE`'s result or `GET_ACTION_FLOW_DETAIL`'s nodeSchemaPaths (form: server/actionFlows/{i}/allNodes/{j}), then append key segments to reach a binding site inside the node. The key names vary by node type — an AI node's input arg is `.../allNodes/{j}/inputArgs/<argKey>`, a code node's is `.../allNodes/{j}/inputs/{index}/value`, a mutation column is `.../allNodes/{j}/mutation/object/<columnName>` — copy the exact keys from `GET_ACTION_FLOW_CONTEXT_INFO`'s currentNode structure, never guess them. Declare flow variables with `ADD_ACTION_FLOW_GLOBAL_VARIABLES` and assign them in a Set Variable node with `ADD_GLOBAL_VARIABLES_NODE_TARGETS`. A Run Code node's `args.<name>` input slots are managed with `ADD_CUSTOM_CODE_NODE_INPUT` (rename/delete variants); its result type is declared with `SET_CUSTOM_CODE_NODE_OUTPUT_TYPE` so downstream nodes can bind to it; fill the code body with `CREATE_CONST_BINDING`. An update or delete Database node is seeded with an always-true filter that matches **every** row — narrow it with the bindings plugin's request filters before syncing, or the write hits the whole table. A workspace API node's request parameters are pre-seeded on the node when the API is selected — read the node back and bind ONLY the parameter slots it shows under `event/inputs/<param>`. NEVER invent input keys the read-back does not show: the runtime and editor ignore them.
+Create flows with `ADD_ACTION_FLOWS` (each seeds an empty FLOW_START → FLOW_END), then read node and structure ids from `GET_ACTION_FLOW_DETAIL` before editing. See what can be added after a node with `BROWSE_ACTION_FLOW_ADD_NODE_OPTIONS` at that same position, then add an entry's `node` with `ADD_ACTION_FLOW_NODE`; reorder with `MOVE_ACTION_FLOW_NODES`, remove with `DELETE_ACTION_FLOW_NODES`, and branch a Condition node with `ADD_ACTION_FLOW_BRANCH_ITEM`. When a flow has grown a run of nodes that reads as one step, or the same run is wanted in another flow, extract it with `EXTRACT_ACTION_FLOW_NODES` instead of rebuilding it: the run becomes a new flow with the inputs and output it needs, and a Run Actionflow node calling it stays in place. Every node's displayName should state its business intent ('Insert generation request', 'Decrement like count') rather than the node-type default — it is optional, and a name left off becomes that default, so omit it only when no better name fits. Edit a node's name or type-scalar config with `UPDATE_ACTION_FLOW_NODE`, but set its data bindings (values, conditions, data sources, mutation fields) with the bindings plugin at the node's schema path — never inline. A node's schema path is NEVER hand-built: copy it from `ADD_ACTION_FLOW_NODE`'s result or `GET_ACTION_FLOW_DETAIL`'s nodeSchemaPaths (form: server/actionFlows/{i}/allNodes/{j}), then append key segments to reach a binding site inside the node. The key names vary by node type — an AI node's input arg is `.../allNodes/{j}/inputArgs/<argKey>`, a code node's is `.../allNodes/{j}/inputs/{index}/value`, a mutation column is `.../allNodes/{j}/mutation/columnInputs/<columnName>/value` (`.../mutation/object/<columnName>` on a mutation built before columnInputs) — copy the exact keys from `GET_ACTION_FLOW_CONTEXT_INFO`'s currentNode structure, never guess them. Declare flow variables with `ADD_ACTION_FLOW_GLOBAL_VARIABLES` and assign them in a Set Variable node with `ADD_GLOBAL_VARIABLES_NODE_TARGETS`. A Run Code node's `args.<name>` input slots are managed with `ADD_CUSTOM_CODE_NODE_INPUT` (rename/delete variants); its result type is declared with `SET_CUSTOM_CODE_NODE_OUTPUT_TYPE` so downstream nodes can bind to it; fill the code body with `CREATE_CONST_BINDING`. An update or delete Database node is seeded with an always-true filter that matches **every** row — narrow it with the bindings plugin's request filters before syncing, or the write hits the whole table. A workspace API node's request parameters are pre-seeded on the node when the API is selected — read the node back and bind ONLY the parameter slots it shows under `event/inputs/<param>`. NEVER invent input keys the read-back does not show: the runtime and editor ignore them.
 
 ### Condition Branches
 Condition branches use their left-to-right editor order. At runtime, only the first branch whose condition is true has its branch body executed; branches to its right are not entered. Put an `Always` branch last when fallback behavior is required—an earlier `Always` branch shadows every branch to its right. Do not rely on the no-match behavior; provide an explicit fallback whenever the flow must choose a branch. Only `MUTUAL_EXCLUSION` is supported. `MUTUAL_TOLERANCE` may still appear in generated argument schemas, but tolerance branches are not implemented and fail at runtime. Always set a Condition node's `conditionType` to `MUTUAL_EXCLUSION`.
@@ -81,17 +81,17 @@ The list above is the methods you will reach for, not the whole API. The complet
 
 ## How to drive it (CLI only)
 
-All commands are `npx -y zion-mcp@2.8.9 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
+All commands are `npx -y zion-mcp@2.8.10 <verb>`. A long-lived daemon holds the in-memory CRDT schema session
 between calls. **Edits do NOT go live until `project sync-backend`.**
 
 ```bash
-npx -y zion-mcp@2.8.9 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.9 login
+npx -y zion-mcp@2.8.10 whoami                                    # check auth; if needed: npx -y zion-mcp@2.8.10 login
 # create a NEW project (auto-pins it and its client; BACKEND_ONLY only if the front end is hosted elsewhere):
 # clients: WEB | WECHAT_MINI_PROGRAM | MOBILE | BACKEND_ONLY
-npx -y zion-mcp@2.8.9 project create --projectName "My App" --appType WEB
-# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.9 projects search):
-npx -y zion-mcp@2.8.9 project set-current --projectExId <exId>
-npx -y zion-mcp@2.8.9 schema load                               # warm the schema session
+npx -y zion-mcp@2.8.10 project create --projectName "My App" --appType WEB
+# …or pin an EXISTING one (find its exId with npx -y zion-mcp@2.8.10 projects search):
+npx -y zion-mcp@2.8.10 project set-current --projectExId <exId>
+npx -y zion-mcp@2.8.10 schema load                               # warm the schema session
 ```
 
 `project set-current` also makes the project's only client the current one, which is what pages and
@@ -102,7 +102,7 @@ APIs, permissions, secrets).
 Operations run through one verb:
 
 ```bash
-npx -y zion-mcp@2.8.9 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
+npx -y zion-mcp@2.8.10 schema tool-call --toolCalls '[{"name":"<TOOL_NAME>","args":{ ... }}]'
 ```
 Each call is applied immediately — any resulting CRDT patch is uploaded. Batch several calls in one array; use `schema undo` to revert the last change.
 A batch is all-or-nothing: when any call in the array fails, the whole batch's changes are discarded even though the other calls returned success — only the failing call's error is reported, so after a batch error re-read (`GET_*`) before assuming anything persisted.
@@ -197,7 +197,7 @@ hits the whole table.
 
 AI / video nodes must be async (`isAsync=true`). Discover node/ids via `GET_ACTION_FLOW_DETAIL`; fill node value bindings with `data-binding.md`.
 
-**Preset integration nodes (dynamic catalog):** beyond the built-in node types above, the editor exposes a server-managed set of published `TEMPLATE_CODE` templates (SMS, file/media helpers, video/AI generation, …) that varies by deployment — never assume a specific provider exists. Plan with `npx -y zion-mcp@2.8.9 actionflow list-node-templates` (display names plus input/output param types; it carries no id). To add one, read the add-node menu with `BROWSE_ACTION_FLOW_ADD_NODE_OPTIONS` at the position and pass that entry's `node` to `ADD_ACTION_FLOW_NODE`, then bind its inputs at the node's `schemaPath` per `data-binding.md`.
+**Preset integration nodes (dynamic catalog):** beyond the built-in node types above, the editor exposes a server-managed set of published `TEMPLATE_CODE` templates (SMS, file/media helpers, video/AI generation, …) that varies by deployment — never assume a specific provider exists. Plan with `npx -y zion-mcp@2.8.10 actionflow list-node-templates` (display names plus input/output param types; it carries no id). To add one, read the add-node menu with `BROWSE_ACTION_FLOW_ADD_NODE_OPTIONS` at the position and pass that entry's `node` to `ADD_ACTION_FLOW_NODE`, then bind its inputs at the node's `schemaPath` per `data-binding.md`.
 
 ## Arguments (generated from ztype)
 
@@ -275,7 +275,7 @@ Insert a node immediately after an existing node (afterNodeId). Read node ids fr
   - `node.targetActionFlowId` *(when `type=ACTION_FLOW`)* — uniqueId of the action flow to call; left empty when omitted (select it later). The target flow's declared input args are seeded into inputArgs as empty bindings; fill them with the CREATE_*_BINDING tools.
   - `node.code` *(when `type=CUSTOM_CODE`)* — Initial JavaScript code; defaults to empty.
   - `node.unit` *(when `type=DELAY`)* — The time unit of the delay duration; defaults to SECOND. A delay only runs in an asynchronous flow (isAsync); in a synchronous one it is reported as an error. Set the duration with the CREATE_*_BINDING tools at the node's `duration` path.
-  - `node.tableDisplayName` *(when `type=INSERT_RECORD|UPDATE_RECORD|DELETE_RECORD`)* — Display name of the target table; defaults to the table the add-node menu offers. A table named here must be one the menu would offer: editable, not hidden, and (for insert/delete) not the account table. The table's editable columns are seeded into the mutation's data object as empty bindings.
+  - `node.tableDisplayName` *(when `type=INSERT_RECORD|UPDATE_RECORD|DELETE_RECORD`)* — Display name of the target table; defaults to the table the add-node menu offers. A table named here must be one the menu would offer: editable, not hidden, and (for insert/delete) not the account table. The table's editable columns are seeded into the mutation's columnInputs as empty bindings.
   - `node.tableDisplayName` *(when `type=QUERY_RECORD`)* — Display name of the table to query; defaults to the table the add-node menu offers. A table named here must be one the menu could offer for a query: editable, or one of the platform's own queryable tables.
   - `node.limit` *(when `type=QUERY_RECORD`)* — Row limit, between 1 and 1000; defaults to 1. With a limit of 1 the node returns the table type; with a limit greater than 1 it returns a list of that table type.
   - `node.roleUuid` *(when `type=ADD_ROLE_TO_ACCOUNT|REMOVE_ROLE_FROM_ACCOUNT`)* — uuid of the role to add/remove; select it later when omitted.
@@ -471,6 +471,6 @@ Extract method for flows: move one contiguous run of nodes (node ids from GET_AC
 Then ship:
 
 ```bash
-npx -y zion-mcp@2.8.9 schema validate && npx -y zion-mcp@2.8.9 project sync-backend
+npx -y zion-mcp@2.8.10 schema validate && npx -y zion-mcp@2.8.10 project sync-backend
 ```
 `project sync-backend` aborts with `SAVE_SCHEMA_WITHOUT_PATCHES` when nothing is pending — make at least one change before shipping.

@@ -1,7 +1,7 @@
 # zion-nocode — Claude Code、Codex、Cursor、QoderWork 与 Kimi 套件
 
-自动生成 — 请勿手动编辑。技能内容由 `build_scripts/gen-skills.mjs` 生成，
-使用 `node build_scripts/gen-skills.mjs` 重新生成。
+自动生成 — 请勿手动编辑。技能内容由 `shell/build/gen-skills.mjs` 生成，
+使用 `node shell/build/gen-skills.mjs` 重新生成。
 
 `zion-platform` 技能会引导 Claude Code、Codex 或 Cursor 构建 Zion 项目。同一组合包提供五份宿主清单 — `.claude-plugin/plugin.json`（Claude Code）、
 `.codex-plugin/plugin.json`（Codex）、`.cursor-plugin/plugin.json`（Cursor）、

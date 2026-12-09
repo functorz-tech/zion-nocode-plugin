@@ -100,5 +100,9 @@ asked to authenticate; you can also do it ahead of time:
 npx -y zion-mcp@latest login
 ```
 
+On a machine without a browser you can use, such as a remote server or a cloud agent, run
+`npx -y zion-mcp@latest login --device` instead: it prints a link and a code to approve from any phone
+or computer, and `npx -y zion-mcp@latest login --device --wait` saves the login once you approve.
+
 Then ask your assistant to work on your Zion app — it loads the `zion-platform` skill and takes
 it from there.

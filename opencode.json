@@ -6,7 +6,7 @@
       "command": [
         "npx",
         "-y",
-        "zion-mcp@2.9.3",
+        "zion-mcp@2.9.4",
         "mcp"
       ],
       "enabled": true
